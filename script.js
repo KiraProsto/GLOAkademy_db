@@ -8,20 +8,32 @@ const getData = async (url) => {
   return response.json();
 };
 
-const sendData = async (url, data) => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
+const sendData = (url, data) => {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.addEventListener('load', () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error(`Не удалось отправить данные. HTTP ${xhr.status}`));
+        return;
+      }
+
+      try {
+        resolve(JSON.parse(xhr.responseText));
+      } catch {
+        reject(new Error('Сервер вернул некорректный JSON'));
+      }
+    });
+
+    xhr.addEventListener('error', () => {
+      reject(new Error('Ошибка сети при отправке данных'));
+    });
+
+    xhr.send(JSON.stringify(data));
   });
-
-  if (!response.ok) {
-    throw new Error(`Не удалось отправить данные. HTTP ${response.status}`);
-  }
-
-  return response.json();
 };
 
 const loadAndSendData = async () => {
